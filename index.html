@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14342f">
+<title>የዞን ዕቅድ | Zone Plan</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--ink:#14342f;--paper:#f6f3ec;--card:#fff;--line:#d9d3c4;--accent:#b7791f;--text:#1c1c1a;--muted:#6b6a63;--err:#b42318}
+@media (prefers-color-scheme:dark){:root{--paper:#0f1f1c;--card:#172b27;--line:#2b4540;--text:#eee9dc;--muted:#9bb0aa;--ink:#e9e3d2}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Noto Sans Ethiopic","Nyala",system-ui,sans-serif;background:var(--paper);color:var(--text);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:420px;margin:0 auto;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 24px}
+.lang{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:20px;padding:6px 14px;font:inherit;font-size:14px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;margin:14px 0 6px;color:var(--muted)}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:var(--paper);color:var(--text)}
+input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{width:100%;margin-top:20px;padding:14px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:16px;font-weight:600}
+@media (prefers-color-scheme:dark){.btn{color:#0f1f1c}}
+.btn:disabled{opacity:.6}
+.link{background:none;border:0;color:var(--accent);font:inherit;padding:12px 0 0;width:100%;text-align:center;font-size:15px}
+.msg{margin-top:14px;font-size:14px;min-height:20px}
+.msg.err{color:var(--err)}.msg.ok{color:#1a7f4b}
+.badge{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px;color:var(--muted)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <strong id="brand" style="color:var(--ink)"></strong>
+    <button class="lang" id="langBtn"></button>
+  </div>
+
+  <section id="auth">
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="card">
+      <div id="nameRow" class="hidden"><label id="lName" for="name"></label><input id="name" autocomplete="name"></div>
+      <label id="lEmail" for="email"></label><input id="email" type="email" autocomplete="email" inputmode="email">
+      <label id="lPass" for="pass"></label><input id="pass" type="password" autocomplete="current-password">
+      <button class="btn" id="go"></button>
+      <div class="msg" id="msg" role="alert"></div>
+      <button class="link" id="switch"></button>
+    </div>
+  </section>
+
+  <section id="pending" class="hidden">
+    <h1 id="pTitle"></h1>
+    <p class="sub" id="pText"></p>
+    <button class="btn" id="pCheck"></button>
+    <button class="link" id="pOut"></button>
+  </section>
+
+  <section id="home" class="hidden">
+    <h1 id="hTitle"></h1>
+    <p class="sub"><span id="hName"></span> <span class="badge" id="hRole"></span></p>
+    <div class="grid" id="tiles"></div>
+    <button class="link" id="hOut"></button>
+  </section>
+</div>
+
+<script>
+const SUPABASE_URL="https://xqgendpooqbhjibatfmc.supabase.co";
+const SUPABASE_KEY="sb_publishable_0BfiEA7WX7iIlhot1yv2FQ_oZxLkBUc";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const T={
+ am:{brand:"የዞን ዕቅድ",lang:"English",
+  login:"ግባ",register:"ተመዝገብ",
+  loginSub:"በተፈቀደልዎ አካውንት ይግቡ።",regSub:"ከተመዘገቡ በኋላ አድሚን ሲያጸድቅዎት መግባት ይችላሉ።",
+  name:"ሙሉ ስም",email:"ኢሜይል",pass:"የይለፍ ቃል (ቢያንስ 6 ፊደል)",
+  toReg:"አዲስ ነኝ፤ ልመዝገብ",toLogin:"አካውንት አለኝ፤ ልግባ",
+  wait:"...",bad:"ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።",
+  need:"ኢሜይልና የይለፍ ቃል ያስገቡ።",needName:"ሙሉ ስምዎን ያስገቡ።",
+  regOk:"ተመዝግበዋል። ኢሜይልዎን ማረጋገጥ ካስፈለገ የተላከውን አገናኝ ይጫኑ፤ ከዚያ ይግቡ።",
+  pTitle:"ፈቃድ በመጠበቅ ላይ",pText:"አካውንትዎ ገና አልጸደቀም። አድሚን ሲያጸድቅ መግባት ይችላሉ።",
+  check:"ሁኔታውን እንደገና ፈትሽ",out:"ውጣ",
+  hTitle:"ዋና ገጽ",tiles:["ዕቅድ ማዘጋጀት","ሪፖርት መቀበል","ክትትልና ግምገማ","ኢኮኖሚ ትንተና","ተጠቃሚ ማጽደቅ"],
+  roles:{admin:"አድሚን",zone_expert:"የዞን ባለሙያ",woreda_reporter:"የወረዳ ሪፖርተር"}},
+ en:{brand:"Zone Plan",lang:"አማርኛ",
+  login:"Log in",register:"Register",
+  loginSub:"Sign in with your approved account.",regSub:"After you register, an admin must approve you before you can sign in.",
+  name:"Full name",email:"Email",pass:"Password (at least 6 characters)",
+  toReg:"I'm new — register",toLogin:"I have an account — log in",
+  wait:"...",bad:"Email or password is incorrect.",
+  need:"Enter your email and password.",needName:"Enter your full name.",
+  regOk:"Registered. If email confirmation is required, open the link we sent, then log in.",
+  pTitle:"Waiting for approval",pText:"Your account has not been approved yet. You can sign in once an admin approves it.",
+  check:"Check status again",out:"Log out",
+  hTitle:"Home",tiles:["Plan preparation","Receive reports","Monitoring & evaluation","Economic analysis","Approve users"],
+  roles:{admin:"Admin",zone_expert:"Zone expert",woreda_reporter:"Woreda reporter"}}
+};
+let lang=localStorage.getItem("lang")||"am", mode="login", profile=null;
+const $=id=>document.getElementById(id);
+const show=id=>["auth","pending","home"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
+const setMsg=(t,c)=>{$("msg").textContent=t||"";$("msg").className="msg "+(c||"")};
+
+function render(){
+  const t=T[lang];document.documentElement.lang=lang;
+  $("brand").textContent=t.brand;$("langBtn").textContent=t.lang;
+  $("title").textContent=mode==="login"?t.login:t.register;
+  $("subtitle").textContent=mode==="login"?t.loginSub:t.regSub;
+  $("lName").textContent=t.name;$("lEmail").textContent=t.email;$("lPass").textContent=t.pass;
+  $("go").textContent=mode==="login"?t.login:t.register;
+  $("switch").textContent=mode==="login"?t.toReg:t.toLogin;
+  $("nameRow").classList.toggle("hidden",mode==="login");
+  $("pass").autocomplete=mode==="login"?"current-password":"new-password";
+  $("pTitle").textContent=t.pTitle;$("pText").textContent=t.pText;$("pCheck").textContent=t.check;$("pOut").textContent=t.out;
+  $("hTitle").textContent=t.hTitle;$("hOut").textContent=t.out;
+  if(profile){
+    $("hName").textContent=profile.full_name||"";
+    $("hRole").textContent=t.roles[profile.role]||profile.role;
+    const list=profile.role==="admin"?t.tiles:t.tiles.slice(0,4);
+    $("tiles").innerHTML=list.map(x=>'<div class="tile">'+x+'</div>').join("");
+  }
+}
+$("langBtn").onclick=()=>{lang=lang==="am"?"en":"am";localStorage.setItem("lang",lang);render()};
+$("switch").onclick=()=>{mode=mode==="login"?"register":"login";setMsg("");render()};
+
+async function route(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){profile=null;show("auth");render();return}
+  const {data}=await sb.from("profiles").select("full_name,role,is_approved").eq("id",session.user.id).maybeSingle();
+  profile=data;
+  if(profile&&profile.is_approved){show("home")}else{show("pending")}
+  render();
+}
+$("go").onclick=async()=>{
+  const t=T[lang],email=$("email").value.trim(),pass=$("pass").value,name=$("name").value.trim();
+  if(!email||!pass){setMsg(t.need,"err");return}
+  if(mode==="register"&&!name){setMsg(t.needName,"err");return}
+  $("go").disabled=true;setMsg(t.wait);
+  try{
+    if(mode==="login"){
+      const {error}=await sb.auth.signInWithPassword({email,password:pass});
+      if(error){setMsg(t.bad,"err")}else{setMsg("");await route()}
+    }else{
+      const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
+      if(error){setMsg(error.message,"err")}
+      else if(data.session){setMsg("");await route()}
+      else{setMsg(t.regOk,"ok");mode="login";render()}
+    }
+  }catch(e){setMsg(String(e.message||e),"err")}
+  $("go").disabled=false;
+};
+const out=async()=>{await sb.auth.signOut();route()};
+$("pOut").onclick=out;$("hOut").onclick=out;$("pCheck").onclick=route;
+route();
+</script>
+</body>
+</html>
