@@ -45,7 +45,7 @@ input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:
     <p class="sub" id="subtitle"></p>
     <div class="card">
       <div id="nameRow" class="hidden"><label id="lName" for="name"></label><input id="name" autocomplete="name"></div>
-      <label id="lEmail" for="email"></label><input id="email" type="email" autocomplete="email" inputmode="email">
+      <label id="lEmail" for="email"></label><input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none">
       <label id="lPass" for="pass"></label><input id="pass" type="password" autocomplete="current-password">
       <button class="btn" id="go"></button>
       <div class="msg" id="msg" role="alert"></div>
@@ -79,7 +79,7 @@ const T={
   loginSub:"በተፈቀደልዎ አካውንት ይግቡ።",regSub:"ከተመዘገቡ በኋላ አድሚን ሲያጸድቅዎት መግባት ይችላሉ።",
   name:"ሙሉ ስም",email:"ኢሜይል",pass:"የይለፍ ቃል (ቢያንስ 6 ፊደል)",
   toReg:"አዲስ ነኝ፤ ልመዝገብ",toLogin:"አካውንት አለኝ፤ ልግባ",
-  wait:"...",bad:"ኢሜይል ወይም የይለፍ ቃል ትክክል አይደለም።",
+  wait:"...",
   need:"ኢሜይልና የይለፍ ቃል ያስገቡ።",needName:"ሙሉ ስምዎን ያስገቡ።",
   regOk:"ተመዝግበዋል። ኢሜይልዎን ማረጋገጥ ካስፈለገ የተላከውን አገናኝ ይጫኑ፤ ከዚያ ይግቡ።",
   pTitle:"ፈቃድ በመጠበቅ ላይ",pText:"አካውንትዎ ገና አልጸደቀም። አድሚን ሲያጸድቅ መግባት ይችላሉ።",
@@ -91,7 +91,7 @@ const T={
   loginSub:"Sign in with your approved account.",regSub:"After you register, an admin must approve you before you can sign in.",
   name:"Full name",email:"Email",pass:"Password (at least 6 characters)",
   toReg:"I'm new — register",toLogin:"I have an account — log in",
-  wait:"...",bad:"Email or password is incorrect.",
+  wait:"...",
   need:"Enter your email and password.",needName:"Enter your full name.",
   regOk:"Registered. If email confirmation is required, open the link we sent, then log in.",
   pTitle:"Waiting for approval",pText:"Your account has not been approved yet. You can sign in once an admin approves it.",
@@ -135,14 +135,14 @@ async function route(){
   render();
 }
 $("go").onclick=async()=>{
-  const t=T[lang],email=$("email").value.trim(),pass=$("pass").value,name=$("name").value.trim();
+  const t=T[lang],email=$("email").value.trim().toLowerCase(),pass=$("pass").value,name=$("name").value.trim();
   if(!email||!pass){setMsg(t.need,"err");return}
   if(mode==="register"&&!name){setMsg(t.needName,"err");return}
   $("go").disabled=true;setMsg(t.wait);
   try{
     if(mode==="login"){
       const {error}=await sb.auth.signInWithPassword({email,password:pass});
-      if(error){setMsg(t.bad,"err")}else{setMsg("");await route()}
+      if(error){setMsg(error.message,"err")}else{setMsg("");await route()}
     }else{
       const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{full_name:name}}});
       if(error){setMsg(error.message,"err")}
