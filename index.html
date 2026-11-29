@@ -30,6 +30,7 @@ input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:
 .badge{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px;font-size:13px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font-size:15px;color:var(--muted)}
+.dbg{margin-top:18px;padding:12px;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--muted);word-break:break-all}
 .hidden{display:none}
 </style>
 </head>
@@ -58,6 +59,7 @@ input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:
     <p class="sub" id="pText"></p>
     <button class="btn" id="pCheck"></button>
     <button class="link" id="pOut"></button>
+    <div class="dbg" id="dbg"></div>
   </section>
 
   <section id="home" class="hidden">
@@ -99,7 +101,7 @@ const T={
   hTitle:"Home",tiles:["Plan preparation","Receive reports","Monitoring & evaluation","Economic analysis","Approve users"],
   roles:{admin:"Admin",zone_expert:"Zone expert",woreda_reporter:"Woreda reporter"}}
 };
-let lang=localStorage.getItem("lang")||"am", mode="login", profile=null;
+let lang=localStorage.getItem("lang")||"am", mode="login", profile=null, dbg="";
 const $=id=>document.getElementById(id);
 const show=id=>["auth","pending","home"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
 const setMsg=(t,c)=>{$("msg").textContent=t||"";$("msg").className="msg "+(c||"")};
@@ -115,6 +117,7 @@ function render(){
   $("nameRow").classList.toggle("hidden",mode==="login");
   $("pass").autocomplete=mode==="login"?"current-password":"new-password";
   $("pTitle").textContent=t.pTitle;$("pText").textContent=t.pText;$("pCheck").textContent=t.check;$("pOut").textContent=t.out;
+  $("dbg").textContent=dbg;
   $("hTitle").textContent=t.hTitle;$("hOut").textContent=t.out;
   if(profile){
     $("hName").textContent=profile.full_name||"";
@@ -128,9 +131,10 @@ $("switch").onclick=()=>{mode=mode==="login"?"register":"login";setMsg("");rende
 
 async function route(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session){profile=null;show("auth");render();return}
-  const {data}=await sb.from("profiles").select("full_name,role,is_approved").eq("id",session.user.id).maybeSingle();
+  if(!session){profile=null;dbg="";show("auth");render();return}
+  const {data,error}=await sb.from("profiles").select("full_name,role,is_approved").eq("id",session.user.id).maybeSingle();
   profile=data;
+  dbg="Signed in as: "+session.user.email+" | "+(error?("ERROR: "+error.message):(data?("role="+data.role+", approved="+data.is_approved):"no profile row found"));
   if(profile&&profile.is_approved){show("home")}else{show("pending")}
   render();
 }
