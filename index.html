@@ -21,6 +21,8 @@ h1{font-size:30px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
 label{display:block;font-size:14px;margin:14px 0 6px;color:var(--muted)}
 input,select{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:var(--paper);color:var(--text)}
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:14px;color:var(--muted)}
+.chk input{width:auto}
 .btn{width:100%;margin-top:20px;padding:14px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:16px;font-weight:600}
 @media (prefers-color-scheme:dark){.btn{color:#0f1f1c}}
 .btn:disabled{opacity:.6}
@@ -80,6 +82,7 @@ button.tile{color:var(--text);border-color:var(--accent);font-weight:600}
     <h1 id="hTitle"></h1>
     <p class="sub"><span id="hName"></span> <span class="badge" id="hRole"></span></p>
     <div class="grid" id="tiles"></div>
+    <button class="link" id="hPw"></button>
     <button class="link" id="hOut"></button>
   </section>
 
@@ -89,6 +92,21 @@ button.tile{color:var(--text);border-color:var(--accent);font-weight:600}
     <p class="sub" id="uSub"></p>
     <div class="msg" id="uMsg" role="alert"></div>
     <div id="uList"></div>
+  </section>
+
+  <section id="pw" class="hidden">
+    <button class="back" id="pwBack"></button>
+    <h1 id="pwTitle"></h1>
+    <p class="sub" id="pwSub"></p>
+    <div class="card">
+      <label id="lNew" for="newPass"></label>
+      <input id="newPass" type="password" autocomplete="new-password">
+      <label id="lNew2" for="newPass2"></label>
+      <input id="newPass2" type="password" autocomplete="new-password">
+      <label class="chk"><input type="checkbox" id="showPw"><span id="lShow"></span></label>
+      <button class="btn" id="pwGo"></button>
+      <div class="msg" id="pwMsg" role="alert"></div>
+    </div>
   </section>
 </div>
 
@@ -116,7 +134,11 @@ const T={
   approve:"አጽድቅ",save:"አስቀምጥ",revoke:"ፈቃድ ሰርዝ",
   pend:"በመጠበቅ ላይ",appr:"የጸደቀ",you:"(እርስዎ)",
   saved:"ተቀምጧል።",loading:"በመጫን ላይ...",empty:"ምንም ተጠቃሚ የለም።",
-  denied:"አልተቀመጠም። ፈቃድ የለዎትም ወይም ተጠቃሚው አልተገኘም።"},
+  denied:"አልተቀመጠም። ፈቃድ የለዎትም ወይም ተጠቃሚው አልተገኘም።",
+  changePw:"የይለፍ ቃል ቀይር",pwSub:"አዲስ የይለፍ ቃል ያስገቡ (ቢያንስ 8 ፊደል)።",
+  newPw:"አዲስ የይለፍ ቃል",newPw2:"አዲሱን የይለፍ ቃል ድገም",showPw:"የይለፍ ቃል አሳይ",
+  update:"አዘምን",pwShort:"የይለፍ ቃሉ ቢያንስ 8 ፊደል መሆን አለበት።",
+  pwMismatch:"ሁለቱ የይለፍ ቃሎች አይመሳሰሉም።",pwDone:"የይለፍ ቃልዎ ተቀይሯል።"},
  en:{brand:"Zone Plan",lang:"አማርኛ",
   login:"Log in",register:"Register",
   loginSub:"Sign in with your approved account.",regSub:"After you register, an admin must approve you before you can sign in.",
@@ -135,11 +157,15 @@ const T={
   approve:"Approve",save:"Save",revoke:"Revoke access",
   pend:"Pending",appr:"Approved",you:"(you)",
   saved:"Saved.",loading:"Loading...",empty:"No users yet.",
-  denied:"Not saved. You lack permission or the user was not found."}
+  denied:"Not saved. You lack permission or the user was not found.",
+  changePw:"Change password",pwSub:"Enter a new password (at least 8 characters).",
+  newPw:"New password",newPw2:"Repeat new password",showPw:"Show password",
+  update:"Update",pwShort:"The password must be at least 8 characters.",
+  pwMismatch:"The two passwords do not match.",pwDone:"Your password has been changed."}
 };
 let lang=localStorage.getItem("lang")||"am", mode="login", profile=null, me=null, dbg="", woredas=[], usersCache=[], view="home";
 const $=id=>document.getElementById(id);
-const show=id=>["auth","pending","home","users"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
+const show=id=>["auth","pending","home","users","pw"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
 const setMsg=(t,c)=>{$("msg").textContent=t||"";$("msg").className="msg "+(c||"")};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -155,8 +181,10 @@ function render(){
   $("pass").autocomplete=mode==="login"?"current-password":"new-password";
   $("pTitle").textContent=t.pTitle;$("pText").textContent=t.pText;$("pCheck").textContent=t.check;$("pOut").textContent=t.out;
   $("dbg").textContent=dbg;$("dbg").classList.toggle("hidden",!dbg);
-  $("hTitle").textContent=t.hTitle;$("hOut").textContent=t.out;
+  $("hTitle").textContent=t.hTitle;$("hOut").textContent=t.out;$("hPw").textContent=t.changePw;
   $("uBack").textContent="← "+t.back;$("uTitle").textContent=t.uTitle;$("uSub").textContent=t.uSub;
+  $("pwBack").textContent="← "+t.back;$("pwTitle").textContent=t.changePw;$("pwSub").textContent=t.pwSub;
+  $("lNew").textContent=t.newPw;$("lNew2").textContent=t.newPw2;$("lShow").textContent=t.showPw;$("pwGo").textContent=t.update;
   if(profile){
     $("hName").textContent=profile.full_name||"";
     $("hRole").textContent=t.roles[profile.role]||profile.role;
@@ -229,6 +257,22 @@ async function saveUser(btn){
   renderUsers();
 }
 $("uBack").onclick=()=>{view="home";show("home");render()};
+
+const pwSet=(x,c)=>{$("pwMsg").textContent=x||"";$("pwMsg").className="msg "+(c||"")};
+$("hPw").onclick=()=>{view="pw";$("newPass").value="";$("newPass2").value="";$("showPw").checked=false;$("newPass").type="password";$("newPass2").type="password";pwSet("");show("pw");render()};
+$("pwBack").onclick=()=>{view="home";show("home");render()};
+$("showPw").onchange=e=>{const ty=e.target.checked?"text":"password";$("newPass").type=ty;$("newPass2").type=ty};
+$("pwGo").onclick=async()=>{
+  const t=T[lang],a=$("newPass").value,b=$("newPass2").value;
+  if(a.length<8){pwSet(t.pwShort,"err");return}
+  if(a!==b){pwSet(t.pwMismatch,"err");return}
+  $("pwGo").disabled=true;pwSet(t.wait);
+  const {error}=await sb.auth.updateUser({password:a});
+  $("pwGo").disabled=false;
+  if(error){pwSet(error.message,"err");return}
+  $("newPass").value="";$("newPass2").value="";
+  pwSet(t.pwDone,"ok");
+};
 
 $("go").onclick=async()=>{
   const t=T[lang],email=$("email").value.trim().toLowerCase(),pass=$("pass").value,name=$("name").value.trim();
