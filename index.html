@@ -16,6 +16,7 @@ body{font-family:"Noto Sans Ethiopic","Nyala",system-ui,sans-serif;background:va
 .top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 24px}
 .lang{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:20px;padding:6px 14px;font:inherit;font-size:14px}
 h1{font-size:30px;line-height:1.2;margin:0 0 6px;color:var(--ink)}
+h2{font-size:20px;margin:26px 0 10px;color:var(--ink)}
 .sub{color:var(--muted);margin:0 0 24px;font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
 label{display:block;font-size:14px;margin:14px 0 6px;color:var(--muted)}
@@ -47,6 +48,10 @@ button.tile{color:var(--text);border-color:var(--accent);font-weight:600}
 .go{background:var(--ink);color:var(--paper)}
 @media (prefers-color-scheme:dark){.go{color:#0f1f1c}}
 .rv{background:none;border:1px solid var(--err)!important;color:var(--err)}
+.ed{background:none;border:1px solid var(--accent)!important;color:var(--accent)}
+.fl{display:flex;gap:8px}
+.fl>*{flex:1;min-width:0}
+.pl .big{font-size:18px;font-weight:600;color:var(--ink);margin:6px 0 2px}
 .hidden{display:none}
 </style>
 </head>
@@ -108,6 +113,31 @@ button.tile{color:var(--text);border-color:var(--accent);font-weight:600}
       <div class="msg" id="pwMsg" role="alert"></div>
     </div>
   </section>
+
+  <section id="plans" class="hidden">
+    <button class="back" id="plBack"></button>
+    <h1 id="plTitle"></h1>
+    <p class="sub" id="plSub"></p>
+    <div class="msg" id="plMsg" role="alert"></div>
+    <div class="card" id="plForm">
+      <label id="lPlY" for="plY"></label><input id="plY" type="number" inputmode="numeric" value="2019">
+      <label id="lPlW" for="plW"></label><select id="plW"></select>
+      <label id="lPlS" for="plS"></label><select id="plS"></select>
+      <label id="lPlI" for="plI"></label><input id="plI">
+      <div class="fl">
+        <div><label id="lPlU" for="plU"></label><input id="plU"></div>
+        <div><label id="lPlT" for="plT"></label><input id="plT" type="number" inputmode="decimal" step="any"></div>
+      </div>
+      <button class="btn" id="plSave"></button>
+      <button class="link hidden" id="plCancel"></button>
+    </div>
+    <h2 id="plListT"></h2>
+    <div class="fl">
+      <div><label id="lFlY" for="flY"></label><input id="flY" type="number" inputmode="numeric"></div>
+      <div><label id="lFlW" for="flW"></label><select id="flW"></select></div>
+    </div>
+    <div id="plList" style="margin-top:14px"></div>
+  </section>
 </div>
 
 <script>
@@ -127,7 +157,8 @@ const T={
   pTitle:"ፈቃድ በመጠበቅ ላይ",pText:"አካውንትዎ ገና አልጸደቀም። አድሚን ሲያጸድቅ መግባት ይችላሉ።",
   check:"ሁኔታውን እንደገና ፈትሽ",out:"ውጣ",
   hTitle:"ዋና ገጽ",soon:"በቅርብ ይመጣል",
-  tiles:["ዕቅድ ማዘጋጀት","ሪፖርት መቀበል","ክትትልና ግምገማ","ኢኮኖሚ ትንተና"],approveTile:"ተጠቃሚ ማጽደቅ",
+  planTile:"ዕቅድ ማዘጋጀት",
+  tiles:["ሪፖርት መቀበል","ክትትልና ግምገማ","ኢኮኖሚ ትንተና"],approveTile:"ተጠቃሚ ማጽደቅ",
   roles:{admin:"አድሚን",zone_expert:"የዞን ባለሙያ",woreda_reporter:"የወረዳ ሪፖርተር"},
   back:"ወደ ዋና ገጽ",uTitle:"ተጠቃሚ ማጽደቅ",uSub:"የተመዘገቡ ሰዎችን ሚና ይስጡ እና ያጽድቁ።",
   role:"ሚና",woreda:"ወረዳ / ክ/ከተማ",none:"— አልተመረጠም —",
@@ -138,7 +169,12 @@ const T={
   changePw:"የይለፍ ቃል ቀይር",pwSub:"አዲስ የይለፍ ቃል ያስገቡ (ቢያንስ 8 ፊደል)።",
   newPw:"አዲስ የይለፍ ቃል",newPw2:"አዲሱን የይለፍ ቃል ድገም",showPw:"የይለፍ ቃል አሳይ",
   update:"አዘምን",pwShort:"የይለፍ ቃሉ ቢያንስ 8 ፊደል መሆን አለበት።",
-  pwMismatch:"ሁለቱ የይለፍ ቃሎች አይመሳሰሉም።",pwDone:"የይለፍ ቃልዎ ተቀይሯል።"},
+  pwMismatch:"ሁለቱ የይለፍ ቃሎች አይመሳሰሉም።",pwDone:"የይለፍ ቃልዎ ተቀይሯል።",
+  plTitle:"ዕቅድ ማዘጋጀት",plSubEdit:"ለወረዳ እና ለሴክተር ዓመታዊ ዕቅድ ያስገቡ።",plSubView:"የተዘጋጁ ዕቅዶችን ማየት ይችላሉ።",
+  fy:"የበጀት ዓመት",sector:"ሴክተር / መምሪያ",indicator:"አመልካች (ተግባር)",unit:"መለኪያ (ለምሳሌ ቁጥር፣ %)",target:"ዒላማ",
+  addPlan:"ዕቅድ አስገባ",savePlan:"ለውጡን አስቀምጥ",cancel:"ሰርዝ",edit:"አስተካክል",del:"ሰርዝ",
+  confirmDel:"ይህን ዕቅድ መሰረዝ ይፈልጋሉ?",planList:"የገቡ ዕቅዶች",filterY:"ዓመት",filterW:"ወረዳ",all:"ሁሉም",
+  noPlans:"ምንም ዕቅድ የለም።",needPlan:"ዓመት፣ ወረዳ፣ ሴክተር፣ አመልካችና ዒላማ ያስገቡ።",planSaved:"ዕቅዱ ተቀምጧል።",planDeleted:"ዕቅዱ ተሰርዟል።"},
  en:{brand:"Zone Plan",lang:"አማርኛ",
   login:"Log in",register:"Register",
   loginSub:"Sign in with your approved account.",regSub:"After you register, an admin must approve you before you can sign in.",
@@ -150,7 +186,8 @@ const T={
   pTitle:"Waiting for approval",pText:"Your account has not been approved yet. You can sign in once an admin approves it.",
   check:"Check status again",out:"Log out",
   hTitle:"Home",soon:"Coming soon",
-  tiles:["Plan preparation","Receive reports","Monitoring & evaluation","Economic analysis"],approveTile:"Approve users",
+  planTile:"Plan preparation",
+  tiles:["Receive reports","Monitoring & evaluation","Economic analysis"],approveTile:"Approve users",
   roles:{admin:"Admin",zone_expert:"Zone expert",woreda_reporter:"Woreda reporter"},
   back:"Back to home",uTitle:"Approve users",uSub:"Give registered people a role and approve them.",
   role:"Role",woreda:"Sub-city / office",none:"— None —",
@@ -161,13 +198,21 @@ const T={
   changePw:"Change password",pwSub:"Enter a new password (at least 8 characters).",
   newPw:"New password",newPw2:"Repeat new password",showPw:"Show password",
   update:"Update",pwShort:"The password must be at least 8 characters.",
-  pwMismatch:"The two passwords do not match.",pwDone:"Your password has been changed."}
+  pwMismatch:"The two passwords do not match.",pwDone:"Your password has been changed.",
+  plTitle:"Plan preparation",plSubEdit:"Enter the annual plan for a sub-city and sector.",plSubView:"You can view the prepared plans.",
+  fy:"Fiscal year",sector:"Sector / department",indicator:"Indicator (activity)",unit:"Unit (e.g. number, %)",target:"Target",
+  addPlan:"Add plan",savePlan:"Save changes",cancel:"Cancel",edit:"Edit",del:"Delete",
+  confirmDel:"Delete this plan?",planList:"Submitted plans",filterY:"Year",filterW:"Sub-city",all:"All",
+  noPlans:"No plans yet.",needPlan:"Enter year, sub-city, sector, indicator and target.",planSaved:"Plan saved.",planDeleted:"Plan deleted."}
 };
 let lang=localStorage.getItem("lang")||"am", mode="login", profile=null, me=null, dbg="", woredas=[], usersCache=[], view="home";
+let sectors=[], plans=[], editId=null;
 const $=id=>document.getElementById(id);
-const show=id=>["auth","pending","home","users","pw"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
+const show=id=>["auth","pending","home","users","pw","plans"].forEach(s=>$(s).classList.toggle("hidden",s!==id));
 const setMsg=(t,c)=>{$("msg").textContent=t||"";$("msg").className="msg "+(c||"")};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm=o=>o?(lang==="am"?o.name_am:o.name_en):"";
+const canEdit=()=>profile&&(profile.role==="admin"||profile.role==="zone_expert");
 
 function render(){
   const t=T[lang];document.documentElement.lang=lang;
@@ -188,12 +233,15 @@ function render(){
   if(profile){
     $("hName").textContent=profile.full_name||"";
     $("hRole").textContent=t.roles[profile.role]||profile.role;
-    let html=t.tiles.map(x=>'<div class="tile" title="'+esc(t.soon)+'">'+esc(x)+'</div>').join("");
+    let html='<button class="tile" id="tPlan">'+esc(t.planTile)+'</button>';
+    html+=t.tiles.map(x=>'<div class="tile" title="'+esc(t.soon)+'">'+esc(x)+'</div>').join("");
     if(profile.role==="admin")html+='<button class="tile" id="tApprove">'+esc(t.approveTile)+'</button>';
     $("tiles").innerHTML=html;
     const b=$("tApprove");if(b)b.onclick=openUsers;
+    $("tPlan").onclick=openPlans;
   }
   if(view==="users")renderUsers();
+  if(view==="plans")renderPlansUI();
 }
 $("langBtn").onclick=()=>{lang=lang==="am"?"en":"am";localStorage.setItem("lang",lang);render()};
 $("switch").onclick=()=>{mode=mode==="login"?"register":"login";setMsg("");render()};
@@ -226,7 +274,7 @@ function renderUsers(){
   $("uList").innerHTML=usersCache.map(u=>{
     const self=me&&u.id===me.id;
     const roleOpts=["woreda_reporter","zone_expert","admin"].map(r=>'<option value="'+r+'"'+(u.role===r?" selected":"")+'>'+esc(t.roles[r])+'</option>').join("");
-    const wOpts='<option value="">'+esc(t.none)+'</option>'+woredas.map(w=>'<option value="'+w.id+'"'+(u.woreda_id===w.id?" selected":"")+'>'+esc(lang==="am"?w.name_am:w.name_en)+'</option>').join("");
+    const wOpts='<option value="">'+esc(t.none)+'</option>'+woredas.map(w=>'<option value="'+w.id+'"'+(u.woreda_id===w.id?" selected":"")+'>'+esc(nm(w))+'</option>').join("");
     return '<div class="u" data-id="'+u.id+'">'+
       '<h3>'+esc(u.full_name||"—")+(self?" "+esc(t.you):"")+'<span class="st '+(u.is_approved?"a":"p")+'">'+esc(u.is_approved?t.appr:t.pend)+'</span></h3>'+
       '<div class="em">'+esc(u.email||"")+'</div>'+
@@ -273,6 +321,106 @@ $("pwGo").onclick=async()=>{
   $("newPass").value="";$("newPass2").value="";
   pwSet(t.pwDone,"ok");
 };
+
+/* ===== Plans ===== */
+const plMsg=(x,c)=>{$("plMsg").textContent=x||"";$("plMsg").className="msg "+(c||"")};
+async function openPlans(){
+  view="plans";editId=null;show("plans");plMsg(T[lang].loading);
+  const [w,s,p]=await Promise.all([
+    sb.from("woredas").select("id,name_am,name_en").order("id"),
+    sb.from("sectors").select("id,name_am,name_en").order("id"),
+    sb.from("plans").select("id,woreda_id,sector_id,fiscal_year,indicator,unit,target").order("fiscal_year",{ascending:false}).order("id",{ascending:false})
+  ]);
+  const err=w.error||s.error||p.error;
+  if(err){plMsg(err.message,"err");return}
+  woredas=w.data||[];sectors=s.data||[];plans=p.data||[];
+  plMsg("");
+  renderPlansUI(true);
+}
+function fillSel(el,list,first,keep){
+  const cur=keep?el.value:"";
+  el.innerHTML=(first?'<option value="">'+esc(first)+'</option>':"")+list.map(x=>'<option value="'+x.id+'">'+esc(nm(x))+'</option>').join("");
+  if(cur)el.value=cur;
+}
+function renderPlansUI(first){
+  const t=T[lang],ed=canEdit();
+  $("plBack").textContent="← "+t.back;$("plTitle").textContent=t.plTitle;
+  $("plSub").textContent=ed?t.plSubEdit:t.plSubView;
+  $("plForm").classList.toggle("hidden",!ed);
+  $("lPlY").textContent=t.fy;$("lPlW").textContent=t.woreda;$("lPlS").textContent=t.sector;
+  $("lPlI").textContent=t.indicator;$("lPlU").textContent=t.unit;$("lPlT").textContent=t.target;
+  $("plSave").textContent=editId?t.savePlan:t.addPlan;$("plCancel").textContent=t.cancel;
+  $("plCancel").classList.toggle("hidden",!editId);
+  $("plListT").textContent=t.planList;$("lFlY").textContent=t.filterY;$("lFlW").textContent=t.filterW;
+  fillSel($("plW"),woredas,t.none,!first);
+  fillSel($("plS"),sectors,t.none,!first);
+  fillSel($("flW"),woredas,t.all,!first);
+  renderPlanList();
+}
+function renderPlanList(){
+  const t=T[lang],ed=canEdit();
+  const fy=$("flY").value.trim(),fw=$("flW").value;
+  const wm={},sm={};woredas.forEach(w=>wm[w.id]=w);sectors.forEach(s=>sm[s.id]=s);
+  const list=plans.filter(p=>(!fy||String(p.fiscal_year)===fy)&&(!fw||String(p.woreda_id)===fw));
+  if(!list.length){$("plList").innerHTML='<p class="sub">'+esc(t.noPlans)+'</p>';return}
+  $("plList").innerHTML=list.map(p=>
+    '<div class="u pl" data-id="'+p.id+'">'+
+    '<div class="em">'+esc(p.fiscal_year)+' · '+esc(nm(wm[p.woreda_id]))+'</div>'+
+    '<h3>'+esc(nm(sm[p.sector_id]))+'</h3>'+
+    '<div class="big">'+esc(p.indicator)+'</div>'+
+    '<div>'+esc(t.target)+': <strong>'+esc(p.target)+'</strong> '+esc(p.unit||"")+'</div>'+
+    (ed?'<div class="row"><button class="ed" data-act="edit">'+esc(t.edit)+'</button><button class="rv" data-act="del">'+esc(t.del)+'</button></div>':"")+
+    '</div>'
+  ).join("");
+  $("plList").querySelectorAll("button[data-act]").forEach(b=>b.onclick=()=>{
+    const id=Number(b.closest(".pl").dataset.id);
+    b.dataset.act==="edit"?startEdit(id):delPlan(id);
+  });
+}
+function startEdit(id){
+  const p=plans.find(x=>x.id===id);if(!p)return;
+  editId=id;
+  $("plY").value=p.fiscal_year;$("plW").value=String(p.woreda_id);$("plS").value=String(p.sector_id);
+  $("plI").value=p.indicator;$("plU").value=p.unit||"";$("plT").value=p.target;
+  renderPlansUI();window.scrollTo({top:0,behavior:"smooth"});
+}
+function cancelEdit(){
+  editId=null;$("plI").value="";$("plU").value="";$("plT").value="";renderPlansUI();
+}
+async function savePlan(){
+  const t=T[lang];
+  const y=Number($("plY").value),w=Number($("plW").value),s=Number($("plS").value);
+  const ind=$("plI").value.trim(),unit=$("plU").value.trim(),tg=$("plT").value.trim();
+  if(!y||!w||!s||!ind||tg===""||!isFinite(Number(tg))){plMsg(t.needPlan,"err");return}
+  const row={fiscal_year:y,woreda_id:w,sector_id:s,indicator:ind,unit:unit||null,target:Number(tg)};
+  $("plSave").disabled=true;
+  let res;
+  if(editId)res=await sb.from("plans").update(row).eq("id",editId).select();
+  else res=await sb.from("plans").insert(row).select();
+  $("plSave").disabled=false;
+  if(res.error){plMsg(res.error.message,"err");return}
+  if(!res.data||!res.data.length){plMsg(t.denied,"err");return}
+  const r=res.data[0];
+  if(editId){const i=plans.findIndex(x=>x.id===editId);if(i>-1)plans[i]=r}
+  else plans.unshift(r);
+  editId=null;$("plI").value="";$("plU").value="";$("plT").value="";
+  plMsg(t.planSaved,"ok");renderPlansUI();
+}
+async function delPlan(id){
+  const t=T[lang];
+  if(!confirm(t.confirmDel))return;
+  const {data,error}=await sb.from("plans").delete().eq("id",id).select();
+  if(error){plMsg(error.message,"err");return}
+  if(!data||!data.length){plMsg(t.denied,"err");return}
+  plans=plans.filter(x=>x.id!==id);
+  if(editId===id)editId=null;
+  plMsg(t.planDeleted,"ok");renderPlansUI();
+}
+$("plSave").onclick=savePlan;
+$("plCancel").onclick=cancelEdit;
+$("plBack").onclick=()=>{view="home";show("home");render()};
+$("flY").oninput=renderPlanList;
+$("flW").onchange=renderPlanList;
 
 $("go").onclick=async()=>{
   const t=T[lang],email=$("email").value.trim().toLowerCase(),pass=$("pass").value,name=$("name").value.trim();
