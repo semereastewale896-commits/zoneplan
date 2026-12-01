@@ -12,23 +12,26 @@
 body{margin:0;font-family:"Noto Sans Ethiopic","Nyala",system-ui,sans-serif;background:var(--paper);color:var(--text)}
 .w{max-width:460px;margin:0 auto;padding:20px}
 a{color:var(--accent);font-size:15px}
+.nav{display:flex;justify-content:space-between}
 h1{font-size:26px;color:var(--ink);margin:14px 0 6px}
 p.s{color:var(--muted);margin:0 0 18px;font-size:15px}
 label{display:block;font-size:14px;color:var(--muted);margin:12px 0 6px}
 input{width:100%;padding:13px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:var(--card);color:var(--text)}
 button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;background:var(--ink);color:var(--paper);font:inherit;font-size:16px;font-weight:600}
+button:disabled{opacity:.6}
 .o{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px}
 .o h3{margin:0 0 8px;color:var(--ink);font-size:17px}
 .m{border-left:3px solid var(--err);padding:6px 10px;margin:8px 0;font-size:15px}
 .ok{color:var(--ok);font-weight:600;margin-top:16px}
 .er{color:var(--err);margin-top:16px}
+.info{color:var(--muted);font-size:14px;margin-top:14px}
 </style>
 </head>
 <body>
 <div class="w">
-<a href="./">← ወደ ዋና ገጽ</a>
+<div class="nav"><a href="./">← ወደ ዋና ገጽ</a><a href="feedback.html">አስተያየቶች →</a></div>
 <h1>የዕቅድ ተናባቢነት ፍተሻ</h1>
-<p class="s">የታች ዕቅድ ከበላዩ ዒላማ ያነሰ እንዳይሆን ይፈትሻል።</p>
+<p class="s">የታች ዕቅድ ከበላዩ ዒላማ ያነሰ እንዳይሆን ይፈትሻል፤ ያገኘውን ስህተት ለተሳሳተው መስሪያ ቤት ያስቀምጣል።</p>
 <label for="y">የበጀት ዓመት</label>
 <input id="y" type="number" inputmode="numeric" value="2019">
 <button id="go">ፈትሽ</button>
@@ -43,25 +46,29 @@ const fmt=n=>Number(n).toLocaleString("en-US");
 
 async function run(){
   const out=$("o");
-  out.innerHTML="...";
+  $("go").disabled=true;
+  out.innerHTML='<div class="info">...</div>';
+  try{
   const {data:{session}}=await sb.auth.getSession();
   if(!session){out.innerHTML='<div class="er">መጀመሪያ ወደ አፑ ይግቡ፣ ከዚያ ወደዚህ ይመለሱ።</div>';return}
   const y=Number($("y").value);
-  const [w,s,p]=await Promise.all([
+  const [w,s,p,me]=await Promise.all([
     sb.from("woredas").select("id,name_am,parent_id"),
     sb.from("sectors").select("id,name_am"),
-    sb.from("plans").select("woreda_id,sector_id,fiscal_year,indicator,unit,target,indicator_type")
+    sb.from("plans").select("woreda_id,sector_id,fiscal_year,indicator,unit,target,indicator_type"),
+    sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle()
   ]);
   const e=w.error||s.error||p.error;
   if(e){out.innerHTML='<div class="er">'+esc(e.message)+'</div>';return}
+  const staff=me.data&&(me.data.role==="admin"||me.data.role==="zone_expert");
   const W={},S={},kids={};
   w.data.forEach(x=>{W[x.id]=x;if(x.parent_id)(kids[x.parent_id]=kids[x.parent_id]||[]).push(x.id)});
   s.data.forEach(x=>S[x.id]=x);
   const key=(sec,ind)=>sec+"|"+norm(ind);
   const by={};
   p.data.filter(x=>x.fiscal_year===y).forEach(x=>{(by[x.woreda_id]=by[x.woreda_id]||{})[key(x.sector_id,x.indicator)]=x});
-  const issues={};
-  const add=(id,m)=>(issues[id]=issues[id]||[]).push(m);
+  const list=[];
+  const add=(wid,sid,ind,kind,msg)=>list.push({wid:Number(wid),sid:Number(sid),ind:ind,kind:kind,msg:msg});
   let checked=0;
   Object.keys(by).forEach(oid=>{
     const ks=kids[oid];
@@ -77,24 +84,60 @@ async function run(){
       ks.forEach(cid=>{
         const cp=(by[cid]||{})[k];
         if(!cp){
-          add(cid,head+' — ዕቅድ አላቀረቡም። '+W[oid].name_am+' የሰጠው ዒላማ '+fmt(pp.target)+unit+' ነው።');
+          add(cid,pp.sector_id,pp.indicator,"missing",head+' — ዕቅድ አላቀረቡም። '+W[oid].name_am+' የሰጠው ዒላማ '+fmt(pp.target)+unit+' ነው።');
           return;
         }
         have++;sum+=Number(cp.target);
         if(pct&&Number(cp.target)<Number(pp.target)){
-          add(cid,head+' — ያቀዱት '+fmt(cp.target)+unit+' ከበላዩ ('+W[oid].name_am+') '+fmt(pp.target)+unit+' ያነሰ ነው። ቢያንስ '+fmt(pp.target)+unit+' ያቅዱ።');
+          add(cid,pp.sector_id,pp.indicator,"low",head+' — ያቀዱት '+fmt(cp.target)+unit+' ከበላዩ ('+W[oid].name_am+') '+fmt(pp.target)+unit+' ያነሰ ነው። ቢያንስ '+fmt(pp.target)+unit+' ያቅዱ።');
         }
       });
       if(!pct&&have===ks.length&&sum<Number(pp.target)){
-        add(oid,head+' — የታች መስሪያ ቤቶች ድምር '+fmt(sum)+unit+' ከዒላማዎ '+fmt(pp.target)+unit+' ያነሰ ነው፤ '+fmt(Number(pp.target)-sum)+unit+' ጎድሏል። ዒላማውን እንደገና ያከፋፍሉ።');
+        add(oid,pp.sector_id,pp.indicator,"sum",head+' — የታች መስሪያ ቤቶች ድምር '+fmt(sum)+unit+' ከዒላማዎ '+fmt(pp.target)+unit+' ያነሰ ነው፤ '+fmt(Number(pp.target)-sum)+unit+' ጎድሏል። ዒላማውን እንደገና ያከፋፍሉ።');
       }
     });
   });
-  const ids=Object.keys(issues);
   if(!checked){out.innerHTML='<div class="er">ለመፈተሽ የበላይና የታች ዕቅድ አልተገኘም። ዓመቱን፣ ሴክተሩንና የአመልካቹን ስም ያረጋግጡ።</div>';return}
-  if(!ids.length){out.innerHTML='<div class="ok">✅ '+checked+' አመልካቾች ተፈትሸዋል፤ ምንም ስህተት አልተገኘም።</div>';return}
-  out.innerHTML='<div class="er">'+ids.length+' መስሪያ ቤቶች ማስተካከል አለባቸው ('+checked+' አመልካቾች ተፈትሸዋል)</div>'+
-    ids.map(id=>'<div class="o"><h3>'+esc(W[id].name_am)+'</h3>'+issues[id].map(m=>'<div class="m">'+esc(m)+'</div>').join("")+'</div>').join("");
+
+  const byW={};
+  list.forEach(i=>(byW[i.wid]=byW[i.wid]||[]).push(i));
+  const ids=Object.keys(byW);
+  let html;
+  if(!ids.length)html='<div class="ok">✅ '+checked+' አመልካቾች ተፈትሸዋል፤ ምንም ስህተት አልተገኘም።</div>';
+  else html='<div class="er">'+ids.length+' መስሪያ ቤቶች ማስተካከል አለባቸው ('+checked+' አመልካቾች ተፈትሸዋል)</div>'+
+    ids.map(id=>'<div class="o"><h3>'+esc(W[id].name_am)+'</h3>'+byW[id].map(i=>'<div class="m">'+esc(i.msg)+'</div>').join("")+'</div>').join("");
+
+  if(staff){
+    const sync=await syncFeedback(y,list);
+    html+='<div class="info">'+esc(sync)+'</div>';
+  }else{
+    html+='<div class="info">ማስታወሻ፦ አስተያየት ማስቀመጥ የሚችሉት አድሚንና የዞን ባለሙያ ብቻ ናቸው።</div>';
+  }
+  out.innerHTML=html;
+  }catch(err){out.innerHTML='<div class="er">'+esc(err.message||err)+'</div>'}
+  finally{$("go").disabled=false}
+}
+
+async function syncFeedback(y,list){
+  const now=new Date().toISOString();
+  const rows=list.map(i=>({
+    issue_key:[y,i.wid,i.sid,norm(i.ind),i.kind].join("|"),
+    fiscal_year:y,woreda_id:i.wid,sector_id:i.sid,indicator:i.ind,
+    message:i.msg,status:"open",resolved_at:null,updated_at:now
+  }));
+  if(rows.length){
+    const up=await sb.from("feedback").upsert(rows,{onConflict:"issue_key"});
+    if(up.error)return "አስተያየት አልተቀመጠም፦ "+up.error.message;
+  }
+  const open=await sb.from("feedback").select("id,issue_key").eq("fiscal_year",y).eq("status","open");
+  if(open.error)return "አስተያየት ተቀምጧል፤ ነገር ግን የተስተካከሉትን ማዘመን አልተቻለም፦ "+open.error.message;
+  const keep=new Set(rows.map(r=>r.issue_key));
+  const done=(open.data||[]).filter(r=>!keep.has(r.issue_key)).map(r=>r.id);
+  if(done.length){
+    const rs=await sb.from("feedback").update({status:"resolved",resolved_at:now,updated_at:now}).in("id",done);
+    if(rs.error)return "አስተያየት ተቀምጧል፤ ነገር ግን የተስተካከሉትን ማዘመን አልተቻለም፦ "+rs.error.message;
+  }
+  return "✔ "+rows.length+" አስተያየት ለመስሪያ ቤቶቹ ተልኳል፤ "+done.length+" ተስተካክሏል ተብሎ ተዘግቷል።";
 }
 $("go").onclick=run;
 </script>
